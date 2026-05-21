@@ -8,7 +8,7 @@ import pytest
 from pytest_twisted import async_yield_fixture
 from twisted.internet.protocol import Factory
 from twisted.internet.protocol import Protocol as TxProtocol
-from twisted.internet.ssl import optionsForClientTLS
+from twisted.internet.ssl import CertificateOptions, optionsForClientTLS
 from twisted.protocols.tls import TLSMemoryBIOFactory, TLSMemoryBIOProtocol
 from twisted.web import server, static
 from twisted.web.client import Agent, BrowserLikePolicyForHTTPS, readBody
@@ -232,6 +232,26 @@ class TestContextFactoryTLSMethod(TestContextFactoryBase):
         client_context_factory = _ScrapyClientContextFactory(OpenSSL.SSL.TLSv1_2_METHOD)
         assert client_context_factory._ssl_method == OpenSSL.SSL.TLSv1_2_METHOD
         await self._assert_factory_works(server_url, client_context_factory)
+
+
+class TestContextFactoryTLSCiphers:
+    def test_setting_none_uses_twisted_defaults(self) -> None:
+        crawler = get_crawler(settings_dict={"DOWNLOADER_CLIENT_TLS_CIPHERS": None})
+        client_context_factory = _load_context_factory_from_settings(crawler)
+
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message=r"Passing method to twisted\.internet\.ssl\.CertificateOptions",
+                category=DeprecationWarning,
+            )
+            expected = CertificateOptions(
+                method=OpenSSL.SSL.SSLv23_METHOD,
+                acceptableCiphers=None,
+            )
+
+        assert client_context_factory.tls_ciphers is None
+        assert client_context_factory._get_cert_options()._cipherString == expected._cipherString
 
 
 @coroutine_test

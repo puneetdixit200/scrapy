@@ -38,6 +38,13 @@ if TYPE_CHECKING:
     from scrapy.settings import BaseSettings
 
 
+class _DefaultCiphers:
+    pass
+
+
+_TLS_CIPHERS_UNSET = _DefaultCiphers()
+
+
 @contextmanager
 def _filter_method_warning() -> Generator[None]:
     with warnings.catch_warnings():
@@ -66,7 +73,7 @@ class _ScrapyClientContextFactory(BrowserLikePolicyForHTTPS):
         self,
         method: int = SSL.SSLv23_METHOD,  # noqa: S503
         tls_verbose_logging: bool = False,
-        tls_ciphers: str | None = None,
+        tls_ciphers: str | None | _DefaultCiphers = _TLS_CIPHERS_UNSET,
         *args: Any,
         verify_certificates: bool = False,
         **kwargs: Any,
@@ -74,8 +81,12 @@ class _ScrapyClientContextFactory(BrowserLikePolicyForHTTPS):
         super().__init__(*args, **kwargs)  # type: ignore[no-untyped-call]
         self._ssl_method: int = method
         self.tls_verbose_logging: bool = tls_verbose_logging  # unused
-        self.tls_ciphers: AcceptableCiphers
-        if tls_ciphers:
+        self.tls_ciphers: AcceptableCiphers | None
+        if tls_ciphers is _TLS_CIPHERS_UNSET:
+            self.tls_ciphers = DEFAULT_CIPHERS
+        elif tls_ciphers is None:
+            self.tls_ciphers = None
+        elif tls_ciphers:
             self.tls_ciphers = AcceptableCiphers.fromOpenSSLCipherString(tls_ciphers)
         else:
             self.tls_ciphers = DEFAULT_CIPHERS
