@@ -234,6 +234,21 @@ class TestContextFactoryTLSMethod(TestContextFactoryBase):
         await self._assert_factory_works(server_url, client_context_factory)
 
 
+class TestContextFactoryTLSCiphers:
+    def test_direct_init_uses_scrapy_default_ciphers(self) -> None:
+        client_context_factory = _ScrapyClientContextFactory()
+
+        assert client_context_factory.tls_ciphers is not None
+
+    def test_setting_none_uses_twisted_default_ciphers(self) -> None:
+        crawler = get_crawler(
+            settings_dict={"DOWNLOADER_CLIENT_TLS_CIPHERS": None},
+        )
+        client_context_factory = _load_context_factory_from_settings(crawler)
+
+        assert client_context_factory.tls_ciphers is None
+
+
 @coroutine_test
 async def test_fetch_deprecated_spider_arg():
     class CustomDownloader(Downloader):
