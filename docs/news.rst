@@ -217,6 +217,10 @@ Improvements
 Bug fixes
 ~~~~~~~~~
 
+-   Setting :setting:`DOWNLOADER_CLIENT_TLS_CIPHERS` to ``None`` now uses
+    Twisted's default ciphers instead of Scrapy's ``'DEFAULT'`` cipher string.
+    (:issue:`7499`)
+
 -   :class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` now
     raises an exception when a request has an ``https://`` destination and an
     ``https://`` proxy, which is not supported by this handler. Previously it

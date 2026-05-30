@@ -8,7 +8,7 @@ import pytest
 from pytest_twisted import async_yield_fixture
 from twisted.internet.protocol import Factory
 from twisted.internet.protocol import Protocol as TxProtocol
-from twisted.internet.ssl import optionsForClientTLS
+from twisted.internet.ssl import CertificateOptions, optionsForClientTLS
 from twisted.protocols.tls import TLSMemoryBIOFactory, TLSMemoryBIOProtocol
 from twisted.web import server, static
 from twisted.web.client import Agent, BrowserLikePolicyForHTTPS, readBody
@@ -20,6 +20,7 @@ from scrapy.core.downloader.contextfactory import (
     _ScrapyClientContextFactory,
 )
 from scrapy.core.downloader.handlers.http11 import _RequestBodyProducer
+from scrapy.core.downloader.tls import DEFAULT_CIPHERS
 from scrapy.exceptions import ScrapyDeprecationWarning
 from scrapy.utils._deps_compat import (
     PYOPENSSL_SET_CIPHER_LIST_TMP_CONN,
@@ -199,6 +200,23 @@ class TestContextFactoryTLSMethod(TestContextFactoryBase):
         client_context_factory = _load_context_factory_from_settings(crawler)
         assert client_context_factory._ssl_method == OpenSSL.SSL.SSLv23_METHOD
         await self._assert_factory_works(server_url, client_context_factory)
+
+    def test_tls_ciphers_setting_default(self) -> None:
+        crawler = get_crawler()
+        client_context_factory = _load_context_factory_from_settings(crawler)
+        assert (
+            client_context_factory._get_cert_options()._cipherString
+            == CertificateOptions(acceptableCiphers=DEFAULT_CIPHERS)._cipherString
+        )
+
+    def test_tls_ciphers_setting_none(self) -> None:
+        crawler = get_crawler(settings_dict={"DOWNLOADER_CLIENT_TLS_CIPHERS": None})
+        client_context_factory = _load_context_factory_from_settings(crawler)
+        assert client_context_factory.tls_ciphers is None
+        assert (
+            client_context_factory._get_cert_options()._cipherString
+            == CertificateOptions(acceptableCiphers=None)._cipherString
+        )
 
     def test_setting_none(self):
         crawler = get_crawler(settings_dict={"DOWNLOADER_CLIENT_TLS_METHOD": None})

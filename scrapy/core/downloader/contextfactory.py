@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from OpenSSL import SSL
 from twisted.internet.ssl import (
@@ -25,6 +25,13 @@ from scrapy.exceptions import ScrapyDeprecationWarning
 from scrapy.utils._deps_compat import TWISTED_TLS_NEW_IMPL
 from scrapy.utils.deprecate import create_deprecated_class
 from scrapy.utils.misc import build_from_crawler, load_object
+
+
+class _TLSCiphersUnset:
+    pass
+
+
+_TLS_CIPHERS_UNSET: Final = _TLSCiphersUnset()
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -66,7 +73,7 @@ class _ScrapyClientContextFactory(BrowserLikePolicyForHTTPS):
         self,
         method: int = SSL.SSLv23_METHOD,  # noqa: S503
         tls_verbose_logging: bool = False,
-        tls_ciphers: str | None = None,
+        tls_ciphers: str | None | _TLSCiphersUnset = _TLS_CIPHERS_UNSET,
         *args: Any,
         verify_certificates: bool = False,
         **kwargs: Any,
@@ -74,8 +81,12 @@ class _ScrapyClientContextFactory(BrowserLikePolicyForHTTPS):
         super().__init__(*args, **kwargs)  # type: ignore[no-untyped-call]
         self._ssl_method: int = method
         self.tls_verbose_logging: bool = tls_verbose_logging  # unused
-        self.tls_ciphers: AcceptableCiphers
-        if tls_ciphers:
+        self.tls_ciphers: AcceptableCiphers | None
+        if tls_ciphers is _TLS_CIPHERS_UNSET:
+            self.tls_ciphers = DEFAULT_CIPHERS
+        elif tls_ciphers is None:
+            self.tls_ciphers = None
+        elif tls_ciphers:
             self.tls_ciphers = AcceptableCiphers.fromOpenSSLCipherString(tls_ciphers)
         else:
             self.tls_ciphers = DEFAULT_CIPHERS
