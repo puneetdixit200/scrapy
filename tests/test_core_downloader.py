@@ -233,6 +233,15 @@ class TestContextFactoryTLSMethod(TestContextFactoryBase):
         assert client_context_factory._ssl_method == OpenSSL.SSL.TLSv1_2_METHOD
         await self._assert_factory_works(server_url, client_context_factory)
 
+    @coroutine_test
+    async def test_tls_ciphers_none_uses_twisted_defaults(
+        self, server_url: str
+    ) -> None:
+        crawler = get_crawler(settings_dict={"DOWNLOADER_CLIENT_TLS_CIPHERS": None})
+        client_context_factory = _load_context_factory_from_settings(crawler)
+        assert client_context_factory.tls_ciphers is None
+        await self._assert_factory_works(server_url, client_context_factory)
+
 
 @coroutine_test
 async def test_fetch_deprecated_spider_arg():
